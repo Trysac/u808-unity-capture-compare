@@ -1,0 +1,14 @@
+{
+    "name": "Trysac.UnityCaptureCompare.Editor",
+    "rootNamespace": "Trysac.UnityCaptureCompare.Editor",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["Trysac.UnityCaptureCompare.dll", "System.Text.Json.dll"],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

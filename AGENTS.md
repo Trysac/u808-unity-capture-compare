@@ -27,6 +27,8 @@ at the first failure.
 | Path | Content |
 |---|---|
 | `src/` | The library (`Library.csproj`, assembly `Trysac.UnityCaptureCompare`); its public types are the public API. |
+| `cli/` | The executable; it only calls `Cli.Run`. |
+| `unity/` | The Unity editor package and its EditMode tests; commit the `.meta` files. |
 | `tests/` | xUnit tests (`*Tests.cs`) and FsCheck property tests (`Library.Tests.csproj`). |
 | `tests/fixtures/` | Optional fixtures and golden files used by tests (copied next to the test assembly). |
 | `scripts/` | The single definition of the quality gates (`Check/`) and the factory's dependency tool. |

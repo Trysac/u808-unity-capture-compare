@@ -1,0 +1,34 @@
+{
+    "name": "Trysac.UnityCaptureCompare.Editor.Tests",
+    "rootNamespace": "Trysac.UnityCaptureCompare.Editor.Tests",
+    "references": [
+        "Trysac.UnityCaptureCompare.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Trysac.UnityCaptureCompare.dll",
+        "System.Text.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "HAS_UGUI"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "HAS_UGUI"
+        }
+    ],
+    "noEngineReferences": false
+}
