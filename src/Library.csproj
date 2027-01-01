@@ -1,0 +1,24 @@
+<!-- Factory-owned file: agents must not edit it. Dependencies are added by the factory
+     (its scripts/AddDependency tool) at exact versions; shared settings live in
+     Directory.Build.props. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Trysac.UnityCaptureCompare</AssemblyName>
+    <RootNamespace>Trysac.UnityCaptureCompare</RootNamespace>
+    <PackageId>Trysac.UnityCaptureCompare</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Unity package and engine-free .NET command that captures fixed scenes, cameras and states, compares them with per-machine references, builds a local review sheet and leaves approval to a person</Description>
+    <Authors>Miguel Gomez</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Trysac/u808-unity-capture-compare</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Trysac/u808-unity-capture-compare</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
