@@ -3,34 +3,28 @@
 ## Running
 
 ```sh
-dotnet test Library.sln                # xUnit and FsCheck tests
-dotnet run --project scripts/Check --  # every gate, as CI and the factory run it
+dotnet test Library.sln
 ```
 
-## Policy
+## Test files
 
-- Line coverage of the library (measured by coverlet) must stay at or above 85 %; the gate fails
-  below it. Files that a source generator writes (`*.g.cs`, `*.generated.cs`) do not count.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`Assert.Throws`) and their messages.
-- Property tests (FsCheck `[Property]`) state invariants such as idempotence or round trips.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
+Tests live in `tests/`, namespace `Trysac.UnityCaptureCompare.Tests`:
 
-## Tiers
+- `ImageComparerTests.cs`: comparison measures and verdicts on generated image pairs.
+- `PngCodecTests.cs`: PNG decoding and encoding, including limits.
+- `CliTests.cs`: `Cli.Run` commands, usage errors and exit codes.
+- `CaptureSessionTests.cs`: capture session behaviour through the backend interfaces.
+- `ContractTests.cs`: C4 and C5 record shapes and validation.
+- `LiteralsTests.cs`: fixed literal values used by the library.
+- `TestSupport.cs`: shared helpers for generating fixtures.
 
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Mark the test class or method
-  with `[Trait("Category", "conformance")]`; the tests gate filters the trait out
-  (`Category!=conformance`) unless `scripts/Check` runs with `FABRICA_CI=1`, while the lint gate
-  always compiles it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools
-  are installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download
-  against a pinned SHA-256), and tests return early with a clear message when their tool is
-  missing.
+## Coverage and policy
 
-## Layout
+- Coverage is measured with coverlet; the target in the specification is 85 % line coverage. The gate script `scripts/Check` is not present in this repository snapshot, so the threshold is not enforced here.
+- Tests exercise the public API and assert returned values and thrown exceptions.
+- Tests are deterministic: no network, no wall clock.
 
-Tests live in `tests/` in the namespace `Trysac.UnityCaptureCompare.Tests`, one `*Tests.cs` class per
-area. Fixtures and golden files go in `tests/fixtures/` and are copied next to the test assembly
-(read them from `AppContext.BaseDirectory`).
+## Not covered
+
+- No test runs inside the Unity editor or in play mode; no Unity package exists in this repository.
+- No test launches a separate host process.

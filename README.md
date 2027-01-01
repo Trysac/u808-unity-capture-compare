@@ -1,49 +1,49 @@
 # unity-capture-compare
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u808-unity-capture-compare/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u808-unity-capture-compare/actions/workflows/ci.yml)
+> **Status: L1. This tool was not tested inside Unity.** Only the engine-free .NET core is covered by `dotnet test`; editor and play tests are not part of this repository. For editor-only image tests use the Graphics Test Framework (`com.unity.testframework.graphics`).
 
-Unity package and engine-free .NET command that captures fixed scenes, cameras and states, compares them with per-machine references, builds a local review sheet and leaves approval to a person
+Captures fixed Unity scenes, cameras and states, compares them with per-machine references, builds a local review sheet and leaves approval to a person.
 
 ## Problem
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+A visual change in one screen can break another screen without anyone noticing. Comparing captured images needs per-machine references, a record that validates against a fixed schema, and a local review sheet, none of which the Graphics Test Framework provides outside the editor.
 
 ## Install
 
-NuGet package `Trysac.UnityCaptureCompare`. Until it is published to nuget.org, build it from a release
-tag with `dotnet pack src/Library.csproj`, then reference the package:
-
-```xml
-<PackageReference Include="Trysac.UnityCaptureCompare" Version="0.1.0" />
-```
-
-Requires .NET 10 or newer. No dependencies outside the base class library.
+The package is not published yet. Add a project reference to `src/Library.csproj`, or build it with `dotnet build`.
 
 ## Usage
 
 ```csharp
 using Trysac.UnityCaptureCompare;
 
-// Normalize trims surrounding whitespace and lower-cases the text.
-var name = Text.Normalize("  Hello World "); // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.Normalize("   "); // throws BlankInputException ("input is blank")
+var reference = PngCodec.Decode(File.ReadAllBytes("refs/m1/a.png"));
+var capture = PngCodec.Decode(File.ReadAllBytes("captures/a.png"));
+var result = ImageComparer.Compare(reference, capture, CompareOptions.Defaults);
+Console.WriteLine(result.Verdict);
 ```
 
-## Documentation
+Commands through `Cli.Run(args, stdout, stderr, clock)`: `compare`, `sheet`, `approve`, each with `--root`, `--machine`, `--capture`. Exit codes: 0 pass or advisory, 1 error findings, 2 usage or configuration, 3 not measured.
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+## Public API
 
-## How to verify
+- `PngCodec.Decode` and `PngCodec.Encode`: 8-bit non-interlaced PNG, with size and pixel limits.
+- `ImageComparer.Compare(reference, capture, CompareOptions)`: images of different sizes fail. The pixel difference is the largest channel difference; alpha is ignored, with a warning when it is not opaque.
+- `CompareOptions.Defaults`: tolerance 8, percent over tolerance 0.1 %, largest 8-connected region 64 px, mean difference 0.5.
+- `LimitsFile`: a missing limit stays null and is reported as `no-limit`, which counts as a fail.
+- `CaptureSession`: drives an `ICaptureBackend` and `ICaptureState` supplied by the Unity side, then writes the PNG and the C4 record.
+- `Cli.Run`: `compare`, `sheet`, `approve` (writes under `refs/<machine>/` only with `--apply`).
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+Errors: invalid input throws `CaptureException` or a documented argument exception; a batch with no inputs returns exit code 3, never pass.
 
-## License
+## Limits
 
-[MIT](LICENSE) (c) 2027 Miguel Gomez
+The default limits are starting values, not validated: tolerance 8, 0.1 % of pixels over tolerance, largest region 64 px, mean difference 0.5. Percent and mean are rounded to 4 decimals, half up. Pixel masks are not supported; excluded zones are.
+
+## Why not Graphics Test Framework
+
+`com.unity.testframework.graphics` captures and compares inside the editor. It does not store per-machine references with a C4 record, build a local review sheet, or compare outside Unity. Use it for editor-only image tests; see `docs/capture-evaluation.md` for the per-requirement assessment.
+
+## Security
+
+See [docs/SECURITY.md](docs/SECURITY.md).
