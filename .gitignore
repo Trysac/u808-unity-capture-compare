@@ -21,3 +21,7 @@ coverage/
 
 # Agent harness scratch files, rewritten while an agent works here (never committed)
 .claude/tmp/
+
+# Core and its dependencies, built into the Unity package (see README)
+unity/Editor/Plugins/
+unity/Editor/Plugins.meta

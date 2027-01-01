@@ -1,8 +1,10 @@
 # Architecture
 
 `Trysac.UnityCaptureCompare` is an engine-free .NET library with a command entry point (`Cli.Run`).
-It has no UnityEngine reference. A Unity package is expected to implement `ICaptureBackend` and
-`ICaptureState` and hand PNG captures to this core.
+The core has no UnityEngine reference. `cli/` is the executable. The editor package in `unity/`
+implements `ICaptureBackend` (`EditorCaptureBackend`), reads the capture list (`CaptureRequest`) and
+runs in batch mode (`CaptureCommand`); the game supplies `ICaptureState`. The package uses the core as
+a compiled plugin, built with `dotnet publish` and not committed.
 
 ## Parts
 
