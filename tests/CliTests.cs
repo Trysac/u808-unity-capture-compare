@@ -153,7 +153,7 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
-    public void BatchesCombineExitCodesWith3BeforeAndOver1()
+    public void AFailureIsNeverHiddenByAMissingReference()
     {
         var scene = Images.Solid(50, 50, 100);
         Reference("a.png", scene);
@@ -163,6 +163,9 @@ public sealed class CliTests : IDisposable
         Assert.Equal(1, r.Code);
         Assert.Contains("captures/b.png: fail", r.Out, StringComparison.Ordinal);
         Put("captures/c.png", scene);
+        Assert.Equal(1, Compare("captures", "m1").Code);
+        Assert.Equal("fail", Json("out/tool-report.json")["verdict"]!.GetValue<string>());
+        Put("captures/b.png", scene);
         Assert.Equal(3, Compare("captures", "m1").Code);
     }
 

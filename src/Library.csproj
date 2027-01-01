@@ -3,7 +3,10 @@
      Directory.Build.props. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Two targets: net10.0 for the command line tool and tests, netstandard2.1 for the Unity package. -->
   <PropertyGroup>
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
     <AssemblyName>Trysac.UnityCaptureCompare</AssemblyName>
     <RootNamespace>Trysac.UnityCaptureCompare</RootNamespace>
     <PackageId>Trysac.UnityCaptureCompare</PackageId>
@@ -19,6 +22,10 @@
 
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

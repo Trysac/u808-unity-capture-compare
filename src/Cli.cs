@@ -29,10 +29,10 @@ public static class Cli
     /// <returns>The exit code.</returns>
     public static int Run(string[] args, TextWriter stdout, TextWriter stderr, Func<DateTimeOffset> clock)
     {
-        ArgumentNullException.ThrowIfNull(args);
-        ArgumentNullException.ThrowIfNull(stdout);
-        ArgumentNullException.ThrowIfNull(stderr);
-        ArgumentNullException.ThrowIfNull(clock);
+        Guard.NotNull(args, nameof(args));
+        Guard.NotNull(stdout, nameof(stdout));
+        Guard.NotNull(stderr, nameof(stderr));
+        Guard.NotNull(clock, nameof(clock));
         try
         {
             if (args.Length == 0)
@@ -93,7 +93,7 @@ public static class Cli
 
     private static string Machine(string value)
     {
-        if (value.Length is < 1 or > 64 || value is "." or ".." || !value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
+        if (value.Length is < 1 or > 64 || value is "." or ".." || !value.All(c => Guard.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
         {
             throw Usage("machine must be 1-64 characters of letters, digits, dot, underscore or dash");
         }
@@ -139,6 +139,10 @@ public static class Cli
                 || !int.TryParse(p[3], NumberStyles.None, CultureInfo.InvariantCulture, out var h))
             {
                 throw Usage("--zone expects x,y,width,height,reason");
+            }
+            if (string.IsNullOrWhiteSpace(p[4]) || p[4].Length > 200)
+            {
+                throw Usage("the reason of --zone must have 1 to 200 characters");
             }
             zones.Add(new Zone(x, y, w, h, p[4]));
         }
@@ -230,8 +234,17 @@ public static class Cli
             {
                 Directory.CreateDirectory(folder);
                 File.WriteAllBytes(Path.Combine(folder, "diff.png"), PngCodec.EncodeRgb(result.Diff));
-                var record = Reports.DiffRecord(Reports.Sha256Hex(refBytes), Reports.Sha256Hex(capBytes), options.Tolerance, result, options.Zones);
-                File.WriteAllText(Path.Combine(folder, "capture-diff.json"), Reports.Serialize(record), Utf8);
+                var recordPath = Path.Combine(folder, "capture-diff.json");
+                if (result.Percent.Limit is null || result.Region.Limit is null || result.Mean.Limit is null)
+                {
+                    // The contract has no form for a missing limit: the no-limit finding says it, and no record is left.
+                    File.Delete(recordPath);
+                }
+                else
+                {
+                    var record = Reports.DiffRecord(Reports.Sha256Hex(refBytes), Reports.Sha256Hex(capBytes), options.Tolerance, result, options.Zones);
+                    File.WriteAllText(recordPath, Reports.Serialize(record), Utf8);
+                }
             }
             if (result.Verdict == "fail")
             {
@@ -248,14 +261,14 @@ public static class Cli
             findings.Add(Reports.Finding("no-input", "warning", ".", null, null, "no capture was found"));
             anyNot = true;
         }
-        var verdict = anyNot ? "not_measured" : anyFail ? "fail" : "pass";
+        var verdict = anyFail ? "fail" : anyNot ? "not_measured" : "pass";
         var summary = "compare: " + caps.Count.ToString(CultureInfo.InvariantCulture) + " capture(s), verdict " + verdict;
         var report = Reports.ToolReport(clock(), inputs, configSha, verdict, findings, summary);
         var reportPath = Path.Combine(Full(root, outRel), "tool-report.json");
         Directory.CreateDirectory(Path.GetDirectoryName(reportPath)!);
         File.WriteAllText(reportPath, Reports.Serialize(report), Utf8);
         stdout.WriteLine(summary);
-        return anyNot ? 3 : anyFail ? 1 : 0;
+        return anyFail ? 1 : anyNot ? 3 : 0;
     }
 
     private static int RunSheet(string[] args, TextWriter stdout)

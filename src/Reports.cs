@@ -15,14 +15,23 @@ public static class Reports
     /// <returns>The text.</returns>
     public static string Serialize(JsonNode node)
     {
-        ArgumentNullException.ThrowIfNull(node);
+        Guard.NotNull(node, nameof(node));
         return node.ToJsonString(Indented);
     }
 
     /// <summary>Computes the lower-case hexadecimal SHA-256.</summary>
     /// <param name="data">The bytes.</param>
     /// <returns>64 hexadecimal characters.</returns>
-    public static string Sha256Hex(ReadOnlySpan<byte> data) => Convert.ToHexStringLower(SHA256.HashData(data));
+    public static string Sha256Hex(byte[] data)
+    {
+        Guard.NotNull(data, nameof(data));
+#if NET
+        return Convert.ToHexStringLower(SHA256.HashData(data));
+#else
+        using var sha = SHA256.Create();
+        return string.Concat(sha.ComputeHash(data).Select(x => x.ToString("x2", CultureInfo.InvariantCulture)));
+#endif
+    }
 
     /// <summary>Formats a UTC date-time as yyyy-MM-ddTHH:mm:ssZ.</summary>
     /// <param name="time">The time.</param>
@@ -43,8 +52,8 @@ public static class Reports
     /// <returns>The record.</returns>
     public static JsonObject DiffRecord(string referenceSha, string candidateSha, int tolerance, CompareResult result, IReadOnlyList<Zone> zones)
     {
-        ArgumentNullException.ThrowIfNull(result);
-        ArgumentNullException.ThrowIfNull(zones);
+        Guard.NotNull(result, nameof(result));
+        Guard.NotNull(zones, nameof(zones));
         var zoneArray = new JsonArray();
         foreach (var z in zones)
         {
@@ -98,7 +107,7 @@ public static class Reports
     /// <returns>The findings.</returns>
     public static IReadOnlyList<JsonObject> Findings(CompareResult result, string subject)
     {
-        ArgumentNullException.ThrowIfNull(result);
+        Guard.NotNull(result, nameof(result));
         var list = new List<JsonObject>();
         if (result.SizeMismatch)
         {

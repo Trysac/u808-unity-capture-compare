@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.IO.Compression;
 using System.Text;
 
 namespace Trysac.UnityCaptureCompare;
@@ -16,7 +15,7 @@ public sealed class PngImage
     /// <exception cref="CaptureException">The buffer does not match the size.</exception>
     public PngImage(int width, int height, byte[] rgba)
     {
-        ArgumentNullException.ThrowIfNull(rgba);
+        Guard.NotNull(rgba, nameof(rgba));
         if (width < 1 || height < 1 || (long)width * height * 4 != rgba.Length)
         {
             throw new CaptureException("invalid_image", "pixel buffer does not match the size");
@@ -67,7 +66,7 @@ public static class PngCodec
     /// <exception cref="CaptureException">The file is invalid, unsupported or over a limit.</exception>
     public static PngImage Decode(byte[] data)
     {
-        ArgumentNullException.ThrowIfNull(data);
+        Guard.NotNull(data, nameof(data));
         if (data.Length > MaxFileBytes)
         {
             throw new CaptureException("limit_exceeded", "file too large");
@@ -126,11 +125,9 @@ public static class PngCodec
         var raw = new byte[height * (stride + 1)];
         try
         {
-            idat.Position = 0;
-            using var z = new ZLibStream(idat, CompressionMode.Decompress, true);
-            z.ReadExactly(raw);
+            Zlib.Decompress(idat.ToArray(), raw);
         }
-        catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
+        catch (InvalidDataException)
         {
             throw new CaptureException("invalid_png", "corrupt image data");
         }
@@ -244,7 +241,7 @@ public static class PngCodec
 
     private static byte[] Encode(PngImage image, int channels)
     {
-        ArgumentNullException.ThrowIfNull(image);
+        Guard.NotNull(image, nameof(image));
         var px = image.Pixels;
         var w = image.Width;
         var raw = new byte[image.Height * ((w * channels) + 1)];
@@ -272,14 +269,7 @@ public static class PngCodec
         ihdr[8] = 8;
         ihdr[9] = channels == 4 ? (byte)6 : (byte)2;
         WriteChunk(ms, "IHDR", ihdr);
-        using (var z = new MemoryStream())
-        {
-            using (var zs = new ZLibStream(z, CompressionLevel.Fastest, true))
-            {
-                zs.Write(raw);
-            }
-            WriteChunk(ms, "IDAT", z.ToArray());
-        }
+        WriteChunk(ms, "IDAT", Zlib.Compress(raw));
         WriteChunk(ms, "IEND", []);
         return ms.ToArray();
     }

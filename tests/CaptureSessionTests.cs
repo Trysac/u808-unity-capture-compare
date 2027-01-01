@@ -21,6 +21,10 @@ public sealed class CaptureSessionTests : IDisposable
 
         public void Prepare(CaptureSettings settings) => Log.Add("prepare");
 
+        public void Load(string scene, string camera) => Log.Add("load:" + scene + ":" + camera);
+
+        public CameraPosition Position { get; init; } = new(1, 2, 3);
+
         public void WaitForReady() => Log.Add("wait");
 
         public IReadOnlyList<string> Freeze()
@@ -38,28 +42,28 @@ public sealed class CaptureSessionTests : IDisposable
 
     private sealed class FakeState : ICaptureState
     {
-        public List<string> Applied { get; } = [];
+        public List<string> Applied { get; init; } = [];
 
-        public void Apply(string state) => Applied.Add(state);
+        public void Apply(string state) => Applied.Add("state:" + state);
     }
 
     private static readonly CaptureSettings Settings = new(16, 8, "42", "1.0", "Medium", 0.0);
 
-    private static readonly CaptureItem[] Items = [new CaptureItem("Main Menu", "Cam1", "idle", 1, 2, 3)];
+    private static readonly CaptureItem[] Items = [new CaptureItem("Main Menu", "Cam1", "idle")];
 
     [Fact]
     public void CapturesInOrderAndWritesRecordAndSideFile()
     {
         var backend = new FakeBackend { IncludesOverlayUi = false, Dynamic = ["particles"] };
-        var state = new FakeState();
+        var state = new FakeState { Applied = backend.Log };
         var written = new CaptureSession(backend, state, Clock.Fixed).Run(_dir.Root, "captures", Items, Settings, "m1");
         Assert.Equal("captures/Main_Menu__Cam1__idle.png", Assert.Single(written));
-        var expected = new[] { "prepare", "wait", "freeze", "render:Main Menu:Cam1" };
+        var expected = new[] { "prepare", "load:Main Menu:Cam1", "state:idle", "wait", "freeze", "render:Main Menu:Cam1" };
         Assert.Equal(expected, backend.Log);
-        Assert.Equal("idle", Assert.Single(state.Applied));
         var folder = Path.Combine(_dir.Root, "captures");
         var record = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "Main_Menu__Cam1__idle.capture.json")))!;
         Assert.Empty(SchemaValidator.Validate(Schemas.Capture, record));
+        Assert.Equal(3, record["position"]![2]!.GetValue<double>());
         Assert.Equal(42, record["seed"]!.GetValue<long>());
         var meta = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "Main_Menu__Cam1__idle.meta.json")))!;
         Assert.False(meta["ui_layer"]!.GetValue<bool>());
@@ -89,7 +93,10 @@ public sealed class CaptureSessionTests : IDisposable
         Assert.Throws<CaptureException>(() => session.Run(_dir.Root, "c", Items, Settings with { Width = 0 }, "m"));
         Assert.Throws<CaptureException>(() => session.Run(_dir.Root, "c", [Items[0], Items[0]], Settings, "m"));
         Assert.Throws<CaptureException>(() => session.Run(_dir.Root, "../c", Items, Settings, "m"));
-        Assert.Throws<CaptureException>(() => session.Run(_dir.Root, "c", [new CaptureItem("s", "c", "t", double.NaN, 0, 0)], Settings, "m"));
+        Assert.Throws<CaptureException>(() => new CaptureSession(new FakeBackend { Position = new(double.NaN, 0, 0) }, new FakeState(), Clock.Fixed).Run(_dir.Root, "c", Items, Settings, "m"));
+        var untouched = new FakeBackend();
+        Assert.Throws<CaptureException>(() => new CaptureSession(untouched, new FakeState(), Clock.Fixed).Run(_dir.Root, "c", Items, Settings with { Version = new string('1', 61) }, "m"));
+        Assert.Empty(untouched.Log);
         var wrong = new CaptureSession(new FakeBackend { Width = 17 }, new FakeState(), Clock.Fixed);
         Assert.Throws<CaptureException>(() => wrong.Run(_dir.Root, "c", Items, Settings, "m"));
         Assert.Throws<ArgumentNullException>(() => new CaptureSession(null!, new FakeState(), Clock.Fixed));

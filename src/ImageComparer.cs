@@ -52,9 +52,9 @@ public static class ImageComparer
     /// <exception cref="CaptureException">A zone or the tolerance is invalid.</exception>
     public static CompareResult Compare(PngImage reference, PngImage candidate, CompareOptions options)
     {
-        ArgumentNullException.ThrowIfNull(reference);
-        ArgumentNullException.ThrowIfNull(candidate);
-        ArgumentNullException.ThrowIfNull(options);
+        Guard.NotNull(reference, nameof(reference));
+        Guard.NotNull(candidate, nameof(candidate));
+        Guard.NotNull(options, nameof(options));
         if (options.Tolerance is < 0 or > 255)
         {
             throw new CaptureException("config", "tolerance must be between 0 and 255");

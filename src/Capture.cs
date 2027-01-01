@@ -22,6 +22,11 @@ public interface ICaptureBackend
     /// <param name="settings">The settings.</param>
     void Prepare(CaptureSettings settings);
 
+    /// <summary>Opens the scene and selects the camera. Runs before the game sets its state, so that the state lands in the right scene.</summary>
+    /// <param name="scene">Scene name.</param>
+    /// <param name="camera">Camera name.</param>
+    void Load(string scene, string camera);
+
     /// <summary>Waits for assets and shaders to be ready.</summary>
     void WaitForReady();
 
@@ -34,7 +39,16 @@ public interface ICaptureBackend
     /// <param name="camera">Camera name.</param>
     /// <returns>The image.</returns>
     PngImage Render(string scene, string camera);
+
+    /// <summary>Gets the real world position of the camera of the last rendered frame.</summary>
+    CameraPosition Position { get; }
 }
+
+/// <summary>A world position.</summary>
+/// <param name="X">The x coordinate.</param>
+/// <param name="Y">The y coordinate.</param>
+/// <param name="Z">The z coordinate.</param>
+public sealed record CameraPosition(double X, double Y, double Z);
 
 /// <summary>Fixed conditions of a capture run.</summary>
 /// <param name="Width">Image width.</param>
@@ -49,10 +63,7 @@ public sealed record CaptureSettings(int Width, int Height, string Seed, string 
 /// <param name="Scene">Scene name.</param>
 /// <param name="Camera">Camera name.</param>
 /// <param name="State">State name.</param>
-/// <param name="X">Camera x.</param>
-/// <param name="Y">Camera y.</param>
-/// <param name="Z">Camera z.</param>
-public sealed record CaptureItem(string Scene, string Camera, string State, double X, double Y, double Z);
+public sealed record CaptureItem(string Scene, string Camera, string State);
 
 /// <summary>Runs a list of captures through a backend and writes PNG, C4 record and side file.</summary>
 public sealed class CaptureSession
@@ -67,9 +78,9 @@ public sealed class CaptureSession
     /// <param name="clock">The clock.</param>
     public CaptureSession(ICaptureBackend backend, ICaptureState state, Func<DateTimeOffset> clock)
     {
-        ArgumentNullException.ThrowIfNull(backend);
-        ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(clock);
+        Guard.NotNull(backend, nameof(backend));
+        Guard.NotNull(state, nameof(state));
+        Guard.NotNull(clock, nameof(clock));
         _backend = backend;
         _state = state;
         _clock = clock;
@@ -85,11 +96,11 @@ public sealed class CaptureSession
     /// <exception cref="CaptureException">The input is invalid.</exception>
     public IReadOnlyList<string> Run(string root, string folder, IReadOnlyList<CaptureItem> items, CaptureSettings settings, string machine)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(folder);
-        ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(machine);
+        Guard.NotNull(root, nameof(root));
+        Guard.NotNull(folder, nameof(folder));
+        Guard.NotNull(items, nameof(items));
+        Guard.NotNull(settings, nameof(settings));
+        Guard.NotNull(machine, nameof(machine));
         var rel = Cli.Rel(folder);
         if (items.Count == 0 || settings.Width < 1 || settings.Height < 1)
         {
@@ -102,10 +113,8 @@ public sealed class CaptureSession
             {
                 throw new CaptureException("usage", "two items share one file name");
             }
-            if (!double.IsFinite(item.X) || !double.IsFinite(item.Y) || !double.IsFinite(item.Z))
-            {
-                throw new CaptureException("usage", "position must be finite");
-            }
+            // Checks names, version and profile against the contract before anything is rendered.
+            _ = Record(item, new CameraPosition(0, 0, 0), settings, new string('0', 64));
         }
         var dir = rel == "." ? root : Path.Combine(root, rel);
         Directory.CreateDirectory(dir);
@@ -113,6 +122,7 @@ public sealed class CaptureSession
         var written = new List<string>();
         foreach (var item in items)
         {
+            _backend.Load(item.Scene, item.Camera);
             _state.Apply(item.State);
             _backend.WaitForReady();
             var dynamicEffects = _backend.Freeze();
@@ -121,10 +131,15 @@ public sealed class CaptureSession
             {
                 throw new CaptureException("usage", "the backend rendered another resolution");
             }
+            var position = _backend.Position;
+            if (!double.IsFinite(position.X) || !double.IsFinite(position.Y) || !double.IsFinite(position.Z))
+            {
+                throw new CaptureException("usage", "position must be finite");
+            }
             var png = PngCodec.EncodeRgb(image);
             var name = NameOf(item);
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), png);
-            var record = Record(item, settings, Reports.Sha256Hex(png));
+            var record = Record(item, position, settings, Reports.Sha256Hex(png));
             File.WriteAllText(Path.Combine(dir, name + ".capture.json"), Reports.Serialize(record), new UTF8Encoding(false));
             var declared = new JsonArray();
             foreach (var d in dynamicEffects)
@@ -141,9 +156,9 @@ public sealed class CaptureSession
     private static string NameOf(CaptureItem i) => Clean(i.Scene) + "__" + Clean(i.Camera) + "__" + Clean(i.State);
 
     private static string Clean(string s) =>
-        new(s.Select(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' ? c : '_').ToArray());
+        new(s.Select(c => Guard.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' ? c : '_').ToArray());
 
-    private JsonObject Record(CaptureItem item, CaptureSettings s, string sha)
+    private JsonObject Record(CaptureItem item, CameraPosition at, CaptureSettings s, string sha)
     {
         JsonNode seed = long.TryParse(s.Seed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) ? JsonValue.Create(n) : JsonValue.Create(s.Seed);
         var record = new JsonObject
@@ -151,7 +166,7 @@ public sealed class CaptureSession
             ["captured_at"] = Reports.Stamp(_clock()),
             ["scene"] = item.Scene,
             ["camera"] = item.Camera,
-            ["position"] = new JsonArray(JsonValue.Create(item.X), JsonValue.Create(item.Y), JsonValue.Create(item.Z)),
+            ["position"] = new JsonArray(JsonValue.Create(at.X), JsonValue.Create(at.Y), JsonValue.Create(at.Z)),
             ["resolution"] = new JsonObject { ["width"] = s.Width, ["height"] = s.Height },
             ["state"] = item.State,
             ["seed"] = seed,

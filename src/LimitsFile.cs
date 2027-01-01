@@ -15,8 +15,8 @@ public static class LimitsFile
     /// <exception cref="CaptureException">The file is not valid.</exception>
     public static CompareOptions Parse(string json, IReadOnlyList<Zone> zones)
     {
-        ArgumentNullException.ThrowIfNull(json);
-        ArgumentNullException.ThrowIfNull(zones);
+        Guard.NotNull(json, nameof(json));
+        Guard.NotNull(zones, nameof(zones));
         JsonDocument doc;
         try
         {
@@ -54,6 +54,10 @@ public static class LimitsFile
                         break;
                     case "largest_region_px":
                         region = Number(p.Value, int.MaxValue);
+                        if (region != decimal.Truncate(region.Value))
+                        {
+                            throw new CaptureException("config", "largest_region_px must be an integer");
+                        }
                         break;
                     case "mean_difference":
                         mean = Number(p.Value, 255);

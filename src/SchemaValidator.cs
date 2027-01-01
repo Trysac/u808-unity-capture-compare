@@ -17,7 +17,7 @@ public static class SchemaValidator
     /// <returns>Violation messages; empty when valid.</returns>
     public static IReadOnlyList<string> Validate(string schemaJson, JsonNode? instance)
     {
-        ArgumentNullException.ThrowIfNull(schemaJson);
+        Guard.NotNull(schemaJson, nameof(schemaJson));
         using var schema = JsonDocument.Parse(schemaJson);
         using var doc = JsonDocument.Parse(instance is null ? "null" : instance.ToJsonString());
         var errors = new List<string>();
@@ -141,7 +141,7 @@ public static class SchemaValidator
         {
             errors.Add(path + ": too long");
         }
-        if (schema.TryGetProperty("pattern", out var pattern) && !Regex.IsMatch(s, pattern.GetString()!, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+        if (schema.TryGetProperty("pattern", out var pattern) && !Regex.IsMatch(s, Anchored(pattern.GetString()!), RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
         {
             errors.Add(path + ": does not match the pattern");
         }
@@ -168,8 +168,13 @@ public static class SchemaValidator
         }
     }
 
+    // In .NET a final $ also accepts a trailing newline; JSON Schema patterns do not.
+    private static string Anchored(string pattern) =>
+        pattern.EndsWith('$') && !pattern.EndsWith("\\$", StringComparison.Ordinal) ? pattern[..^1] + "\\z" : pattern;
+
     private static bool IsDateTime(string s) =>
-        s.Contains('T') && DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+        Regex.IsMatch(s, @"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)) &&
+        DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 
     private static bool TypeMatches(JsonElement type, JsonElement value) =>
         type.ValueKind == JsonValueKind.Array
