@@ -1,0 +1,44 @@
+{
+  "tool": "unity-capture-compare",
+  "tool_version": "0.1.0",
+  "date": "2027-01-02T01:52:07Z",
+  "inputs": [
+    {
+      "path": "captures/ten/10/Demo__Main_Camera__default.png",
+      "sha256": "3acd6985f0d78a945b4cbc80a13a3f60a315f6f2aa2b508d0d0a0a0d648b48c3"
+    },
+    {
+      "path": "refs/bench/Demo__Main_Camera__default.png",
+      "sha256": "3acd6985f0d78a945b4cbc80a13a3f60a315f6f2aa2b508d0d0a0a0d648b48c3"
+    }
+  ],
+  "config_sha256": "37aed59c9b25aaa68b0d36694b3f0f89480875fc7f49b468f480f5f339a19657",
+  "verdict": "pass",
+  "findings": [
+    {
+      "rule": "percent_over_tolerance",
+      "severity": "info",
+      "subject": "captures/ten/10/Demo__Main_Camera__default.png",
+      "value": 0,
+      "limit": 0.1,
+      "message": "percent_over_tolerance 0 within limit 0.1"
+    },
+    {
+      "rule": "largest_region_px",
+      "severity": "info",
+      "subject": "captures/ten/10/Demo__Main_Camera__default.png",
+      "value": 0,
+      "limit": 64,
+      "message": "largest_region_px 0 within limit 64"
+    },
+    {
+      "rule": "mean_difference",
+      "severity": "info",
+      "subject": "captures/ten/10/Demo__Main_Camera__default.png",
+      "value": 0,
+      "limit": 0.5,
+      "message": "mean_difference 0 within limit 0.5"
+    }
+  ],
+  "summary": "compare: 1 capture(s), verdict pass"
+}
