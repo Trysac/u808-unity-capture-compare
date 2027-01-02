@@ -1,6 +1,6 @@
 # unity-capture-compare
 
-> **Status: L1.** The core and the command line tool are tested with `dotnet test`. The Unity package was compiled and its EditMode tests were run locally in Unity 6000.3.27f1 on Windows with the built-in render pipeline; CI does not run Unity. URP and HDRP were not tried.
+> **Level: L2.** Tested on 2027-01-01 with Unity 6000.3.27f1, built-in render pipeline, on Windows. URP and HDRP were not tried. CI does not run the engine. Cases, results and limits: [evidence/2027-01-01](evidence/2027-01-01/README.md).
 
 Captures fixed Unity scenes, cameras and states, compares them with per-machine references, builds a local review sheet and leaves approval to a person.
 
